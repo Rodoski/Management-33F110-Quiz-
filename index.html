@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizMaster</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0a0c0f;
+  --s1:      #111318;
+  --s2:      #181c23;
+  --s3:      #1f2430;
+  --border:  rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --accent:  #e8c547;
+  --accent2: #f0a050;
+  --teal:    #3dd6c8;
+  --ok:      #4ade80;
+  --bad:     #f87171;
+  --warn:    #fb923c;
+  --text:    #e4e6ed;
+  --muted:   #5a6070;
+  --muted2:  #7a8090;
+  --radius:  14px;
+  --r-sm:    10px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 5%,  rgba(232,197,71,0.07)  0%, transparent 55%),
+    radial-gradient(ellipse 50% 60% at 90% 95%,  rgba(61,214,200,0.05)  0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 50%,  rgba(240,160,80,0.03)  0%, transparent 60%);
+}
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; height: 56px;
+  background: rgba(10,12,15,0.88);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 16px; letter-spacing: -0.02em;
+  cursor: pointer; transition: opacity 0.2s;
+}
+.nav-logo:hover { opacity: 0.7; }
+.nav-pip {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
+  animation: pip 2.5s ease-in-out infinite;
+}
+@keyframes pip { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.nav-right { display: flex; align-items: center; gap: 8px; }
+.nav-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 8px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--border2); background: var(--s2); color: var(--text);
+  cursor: pointer; transition: all 0.18s;
+}
+.nav-btn:hover { background: var(--s3); border-color: rgba(255,255,255,0.18); }
+.nav-btn.danger { border-color: rgba(248,113,113,0.3); color: var(--bad); background: rgba(248,113,113,0.07); }
+.nav-btn.danger:hover { background: rgba(248,113,113,0.14); }
+
+/* LAYOUT */
+.page-wrap {
+  position: relative; z-index: 1;
+  max-width: 720px; margin: 0 auto;
+  padding: 80px 20px 60px;
+}
+
+/* SCREENS */
+.screen { display: none; animation: fadeUp 0.38s cubic-bezier(.4,0,.2,1); }
+.screen.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* TYPOGRAPHY */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 14px;
+}
+.eyebrow::before { content:''; width: 20px; height: 2px; background: var(--accent); border-radius: 2px; }
+h1.hero {
+  font-size: clamp(36px, 6vw, 58px);
+  font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 16px;
+}
+h1.hero em { font-style: italic; color: var(--accent); }
+.hero-sub { font-size: 16px; color: var(--muted2); line-height: 1.65; max-width: 480px; }
+
+/* CARDS */
+.card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; margin-bottom: 14px;
+  position: relative; overflow: hidden;
+}
+.card-top-line {
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+/* HOME STATS */
+.home-stats {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  margin: 32px 0;
+}
+.stat-box {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 18px 14px; text-align: center;
+}
+.stat-num {
+  font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500;
+  color: var(--accent); line-height: 1;
+}
+.stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 4px; }
+
+/* ACTION GRID */
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.action-card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px 20px;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; flex-direction: column; gap: 10px;
+  position: relative; overflow: hidden;
+}
+.action-card:hover { border-color: var(--border2); background: var(--s2); transform: translateY(-2px); }
+.action-card:active { transform: translateY(0); }
+.action-icon { font-size: 26px; line-height: 1; }
+.action-title { font-size: 15px; font-weight: 600; }
+.action-desc  { font-size: 12px; color: var(--muted2); line-height: 1.5; }
+.action-card.gold { background: linear-gradient(135deg, rgba(232,197,71,0.12), rgba(240,160,80,0.07)); border-color: rgba(232,197,71,0.25); }
+.action-card.gold:hover { border-color: rgba(232,197,71,0.5); }
+.action-card.teal { background: linear-gradient(135deg, rgba(61,214,200,0.08), rgba(61,214,200,0.03)); border-color: rgba(61,214,200,0.2); }
+.action-card.teal:hover { border-color: rgba(61,214,200,0.4); }
+.action-arr { position: absolute; top: 18px; right: 18px; font-size: 15px; opacity: 0.35; transition: all 0.2s; }
+.action-card:hover .action-arr { opacity: 1; transform: translate(2px,-2px); }
+
+/* BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 22px; border-radius: 10px;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  border: none; cursor: pointer; transition: all 0.18s;
+}
+.btn-accent { background: var(--accent); color: #0a0c0f; box-shadow: 0 4px 20px rgba(232,197,71,0.25); }
+.btn-accent:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(232,197,71,0.35); background: #f0d060; }
+.btn-ghost { background: var(--s2); color: var(--text); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: var(--s3); border-color: rgba(255,255,255,0.16); }
+.btn-red { background: rgba(248,113,113,0.1); color: var(--bad); border: 1px solid rgba(248,113,113,0.25); }
+.btn-red:hover { background: rgba(248,113,113,0.2); }
+
+/* ORDER PICKER */
+.order-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.order-opt {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 16px 14px; border-radius: var(--r-sm);
+  background: var(--s2); border: 2px solid var(--border);
+  cursor: pointer; transition: all 0.18s;
+}
+.order-opt:hover { border-color: var(--border2); }
+.order-opt.selected { border-color: var(--accent); background: rgba(232,197,71,0.07); }
+.order-radio {
+  width: 18px; height: 18px; min-width: 18px; border-radius: 50%;
+  border: 2px solid var(--muted); transition: all 0.18s; margin-top: 2px;
+  display: flex; align-items: center; justify-content: center;
+}
+.order-opt.selected .order-radio { border-color: var(--accent); background: var(--accent); }
+.order-opt.selected .order-radio::after { content: ''; width: 6px; height: 6px; background: #0a0c0f; border-radius: 50%; }
+.order-title { font-size: 14px; font-weight: 600; }
+.order-sub   { font-size: 11px; color: var(--muted2); margin-top: 3px; line-height: 1.4; }
+
+/* QUIZ TOP */
+.quiz-topbar {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
+}
+.q-counter { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted2); }
+.q-counter b { color: var(--text); }
+.q-badge { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; padding: 4px 10px; border-radius: 100px; }
+.badge-s { background: rgba(232,197,71,0.12); color: var(--accent); }
+.badge-m { background: rgba(61,214,200,0.12); color: var(--teal); }
+
+/* PROGRESS */
+.prog-wrap { margin-bottom: 24px; }
+.prog-row  { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.prog-track { height: 4px; background: var(--s2); border-radius: 100px; overflow: hidden; }
+.prog-fill {
+  height: 100%; border-radius: 100px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.55s cubic-bezier(.4,0,.2,1);
+}
+
+/* QUESTION */
+.q-text { font-size: clamp(17px, 2.6vw, 21px); font-weight: 600; line-height: 1.5; letter-spacing: -0.01em; margin-bottom: 20px; }
+.multi-hint {
+  display: none; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--teal); margin-bottom: 16px;
+  background: rgba(61,214,200,0.07); border: 1px solid rgba(61,214,200,0.15);
+  padding: 8px 12px; border-radius: 8px;
+}
+
+/* OPTIONS */
+.opts-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.opt {
+  display: flex; align-items: flex-start; gap: 13px;
+  padding: 15px 16px; background: var(--s2);
+  border: 2px solid transparent; border-radius: var(--r-sm);
+  cursor: pointer; transition: all 0.16s; user-select: none;
+}
+.opt:hover:not(.disabled) { border-color: rgba(232,197,71,0.3); background: rgba(232,197,71,0.04); }
+.opt.selected { border-color: var(--accent); background: rgba(232,197,71,0.07); }
+.opt.correct  { border-color: var(--ok)  !important; background: rgba(74,222,128,0.07)  !important; }
+.opt.wrong    { border-color: var(--bad) !important; background: rgba(248,113,113,0.07) !important; }
+.opt.missed   { border-color: rgba(74,222,128,0.3) !important; background: rgba(74,222,128,0.02) !important; }
+.opt.disabled { cursor: default; }
+.opt-marker {
+  width: 22px; height: 22px; min-width: 22px; border-radius: 50%;
+  border: 2px solid var(--muted); font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.16s; margin-top: 1px;
+  font-family: 'DM Mono', monospace; color: var(--muted);
+}
+[data-type="multi"] .opt-marker { border-radius: 5px; }
+.opt.selected .opt-marker { background: var(--accent); border-color: var(--accent); color: #0a0c0f; }
+.opt.correct  .opt-marker { background: var(--ok);  border-color: var(--ok);  color: #0a0c0f; }
+.opt.wrong    .opt-marker { background: var(--bad); border-color: var(--bad); color: #fff; }
+.opt.missed   .opt-marker { border-color: var(--ok); color: var(--ok); }
+.opt-label { font-size: 15px; line-height: 1.5; padding-top: 1px; }
+
+/* FEEDBACK */
+.feedback {
+  display: none; padding: 13px 16px; border-radius: 10px;
+  font-size: 14px; line-height: 1.5; margin-bottom: 16px;
+  animation: fadeUp 0.25s ease;
+}
+.fb-ok      { background: rgba(74,222,128,0.08);  border: 1px solid rgba(74,222,128,0.2);  color: var(--ok); }
+.fb-wrong   { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); color: var(--bad); }
+.fb-partial { background: rgba(251,146,60,0.08);  border: 1px solid rgba(251,146,60,0.2);  color: var(--warn); }
+.quiz-actions { display: flex; gap: 10px; }
+.quiz-actions .btn { flex: 1; }
+
+/* MODAL */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(8px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--s1); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 28px;
+  max-width: 380px; width: 100%;
+  animation: popIn 0.25s cubic-bezier(.4,0,.2,1);
+}
+@keyframes popIn { from{opacity:0;transform:scale(.93)} to{opacity:1;transform:scale(1)} }
+.modal-icon  { font-size: 36px; margin-bottom: 12px; }
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.modal-sub   { font-size: 14px; color: var(--muted2); line-height: 1.55; margin-bottom: 22px; }
+.modal-btns  { display: flex; gap: 10px; }
+.modal-btns .btn { flex: 1; }
+
+/* RESULTS */
+.result-header { text-align: center; padding: 36px 0 28px; }
+.ring-wrap { position: relative; width: 130px; height: 130px; margin: 0 auto 22px; }
+.ring-svg  { transform: rotate(-90deg); }
+.ring-bg   { fill: none; stroke: var(--s3); stroke-width: 8; }
+.ring-fill { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round;
+             stroke-dasharray: 339.3; stroke-dashoffset: 339.3;
+             transition: stroke-dashoffset 1s cubic-bezier(.4,0,.2,1) 0.2s; }
+.ring-pct  {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--accent);
+}
+.res-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.res-sub   { font-size: 14px; color: var(--muted2); }
+
+.res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+.res-chip  { background: var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 16px; text-align: center; }
+.res-chip-val { font-family: 'DM Mono', monospace; font-size: 24px; font-weight: 500; }
+.res-chip-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 3px; }
+.c-ok  .res-chip-val { color: var(--ok); }
+.c-bad .res-chip-val { color: var(--bad); }
+.c-teal .res-chip-val { color: var(--teal); }
+.res-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.res-actions .btn { flex: 1; min-width: 130px; }
+
+/* REVIEW */
+.review-item { margin-bottom: 24px; }
+.review-q { font-size: 15px; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
+.review-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 10px; padding: 4px 10px; border-radius: 100px;
+}
+.rs-ok      { background: rgba(74,222,128,0.1);  color: var(--ok); }
+.rs-bad     { background: rgba(248,113,113,0.1); color: var(--bad); }
+.rs-partial { background: rgba(251,146,60,0.1);  color: var(--warn); }
+.review-opt { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 5px; background: var(--s2); }
+.review-opt.ro-ok  { background: rgba(74,222,128,0.07);  color: var(--ok); }
+.review-opt.ro-bad { background: rgba(248,113,113,0.07); color: var(--bad); }
+.ro-dot { width: 7px; height: 7px; min-width: 7px; border-radius: 50%; background: var(--muted); }
+.review-opt.ro-ok  .ro-dot { background: var(--ok); }
+.review-opt.ro-bad .ro-dot { background: var(--bad); }
+
+/* STUDY SHEET */
+.sheet-item { margin-bottom: 22px; }
+.sheet-num {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+  margin-bottom: 8px; letter-spacing: 0.06em;
+  display: flex; align-items: center; gap: 8px;
+}
+.sheet-num::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.sheet-type { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 9px; border-radius: 100px; margin-bottom: 8px; }
+.st-s { background: rgba(232,197,71,0.1);  color: var(--accent); }
+.st-m { background: rgba(61,214,200,0.1); color: var(--teal); }
+.sheet-q   { font-size: 15px; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
+.sheet-opt { display: flex; align-items: center; gap: 10px; padding: 10px 13px; border-radius: 8px; font-size: 13px; margin-bottom: 5px; background: var(--s2); }
+.sheet-opt.s-correct { background: rgba(74,222,128,0.07); border: 1px solid rgba(74,222,128,0.15); color: var(--ok); font-weight: 500; }
+.s-marker { font-family: 'DM Mono', monospace; font-size: 10px; width: 16px; min-width: 16px; color: var(--muted); }
+.sheet-opt.s-correct .s-marker { color: var(--ok); }
+
+/* SECTION HEADER */
+.sec-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px; padding-top: 8px;
+}
+.sec-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* QUESTION COUNT INPUT */
+.qcount-wrap {
+  margin-bottom: 20px;
+}
+.qcount-label {
+  font-size: 13px; font-weight: 600; color: var(--muted2);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.qcount-label span { color: var(--accent); font-family: 'DM Mono', monospace; }
+.qcount-row { display: flex; align-items: center; gap: 10px; }
+.qcount-input {
+  width: 90px; padding: 10px 14px;
+  background: var(--s2); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); color: var(--text);
+  font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500;
+  text-align: center; outline: none; transition: border-color 0.18s;
+  -moz-appearance: textfield;
+}
+.qcount-input::-webkit-outer-spin-button,
+.qcount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.qcount-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,197,71,0.1); }
+.qcount-input.err   { border-color: var(--bad);    box-shadow: 0 0 0 3px rgba(248,113,113,0.1); }
+.qcount-hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.qcount-hint b { color: var(--text); }
+
+/* SHUFFLE ANSWERS TOGGLE */
+.shuffle-row { margin-bottom: 20px; }
+.shuffle-opt {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 16px 14px; border-radius: var(--r-sm);
+  background: var(--s2); border: 2px solid var(--border);
+  cursor: pointer; transition: all 0.18s; user-select: none;
+}
+.shuffle-opt:hover { border-color: var(--border2); }
+.shuffle-opt.checked { border-color: var(--accent); background: rgba(232,197,71,0.07); }
+.shuffle-checkbox {
+  width: 18px; height: 18px; min-width: 18px; border-radius: 4px;
+  border: 2px solid var(--muted); transition: all 0.18s; margin-top: 2px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.shuffle-opt.checked .shuffle-checkbox { border-color: var(--accent); background: var(--accent); }
+.shuffle-opt.checked .shuffle-checkbox::after { content: '✓'; color: #0a0c0f; font-size: 11px; font-weight: 800; line-height: 1; }
+
+/* RANGE PICKER */
+.range-wrap {
+  margin-bottom: 20px; display: none;
+}
+.range-wrap.visible { display: block; }
+.range-label {
+  font-size: 13px; font-weight: 600; color: var(--muted2);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.range-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.range-field { display: flex; align-items: center; gap: 8px; }
+.range-field label { font-size: 12px; color: var(--muted2); white-space: nowrap; }
+.range-input {
+  width: 80px; padding: 10px 10px;
+  background: var(--s2); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); color: var(--text);
+  font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500;
+  text-align: center; outline: none; transition: border-color 0.18s;
+  -moz-appearance: textfield;
+}
+.range-input::-webkit-outer-spin-button,
+.range-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.range-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,197,71,0.1); }
+.range-input.err   { border-color: var(--bad);    box-shadow: 0 0 0 3px rgba(248,113,113,0.1); }
+.range-sep { font-size: 16px; color: var(--muted); }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 3px; }
+
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     📝  QUIZ DATA — EDIT HERE
+     ════════════════════════════════════════════ -->
+<script>
+const QUIZ_DATA = {
+
+  title:       "33F110 Management",
+  description: "Test z předmětu 33F110 – Management (VŠE Praha).",
+
+  /* ───────────────────────────────────────────────
+     Add questions below.
+     type: "single"  →  one correct answer
+     type: "multi"   →  multiple correct answers
+     correct: []     →  indices of correct options (starts at 0)
+  ─────────────────────────────────────────────── */
+  questions: [
+    {
+        type: "single",
+        question: "Názor, že starší pracovníci nejsou kreativní a upřednostňují rutinní, méně stresem zatíženou práci, jsou stereotypy, které mohou vytvořit špatné postoje mezi členy různých _______ subkultur v organizaci.",
+        options: ["genderových", "generačních", "funkčních", "etnických"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Základní úlohou skunkworks je _____.",
+        options: ["přidat inovačnímu procesu další byrokratickou strukturu", "poskytovat volný prostor, kde lidé společně pracují na dosažení inovací", "zajistit, aby se každá inovace uskutečňovala podle předem stanovených plánů", "poskytnout lidem volný čas v zaměstnání, aby byli kreativní"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "V rámci „obrácené pyramidy“, jako způsobu nahlížení společnosti, je manažerova role popsána jako poskytnutí ______ tak, aby se pracovníci mohli přímo věnovat _______.",
+        options: ["směru; vrcholovému řízení", "vedení; cílům společnosti", "podpory; zákazníkům", "agendy; vytváření kontaktů"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Když se manažeři rozhodují na základě tvrdých faktů, říká se tomu ______.",
+        options: ["neustálé zlepšování", "management založený na důkazech", "teorie Y", "taylorismus"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Dobrý výkonnostní cíl je napsán tak, aby _______.",
+        options: ["měl flexibilní harmonogram", "byl obecný a nebyl příliš konkrétní", "ho nebylo možné dosáhnout – podporuje motivaci členů týmu", "ho bylo možné snadno měřit"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Když se výrobce automobilů snaží pro výrobu nakupovat pouze ty nejkvalitnější součástky, je to příklad snahy o zajištění vysokého výkonu pomocí _______ kontroly.",
+        options: ["průběžné", "statistické", "inventární", "předběžné"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Když vedoucí pracovník pracující poblíž podřízeného v případě chyby opraví, jedná se o příklad ______ kontroly.",
+        options: ["následné", "vnější", "souběžné", "předběžné"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Zákon _______ stanoví, že chování, po kterém následuje pozitivní důsledek, bude pravděpodobně opakováno, zatímco chování, po kterém následuje nežádoucí důsledek se pravděpodobně opakovat nebude.",
+        options: ["zesílení", "dopadů"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Majitelé firmy rozhodne o snížení pracovní síly o 10 %, aby snížil náklady a mohl zachovat pracovní místa zbylým 90 % zaměstnanců. Rozhodnutí by mohlo být odůvodněno jako etické pomocí _______ přístupu k morálnímu uvažování.",
+        options: ["utilitaristického", "individualistického", "spravedlivého", "morálního"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když osoba říká jednu věc, ale její řeč těla naznačuje něco docela jiného, odesílá ______.",
+        options: ["smíšenou zprávu", "šum", "zmatek", "destruktivní zpětnou vazbu"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Které tvrzení je nejvíce shodné s argumenty, že pro organizace je různorodost (diverzita) přínosná?",
+        options: ["mít různorodou pracovní sílu je většinou zárodkem vysokého výkonu", "je jednoduché zvládnout různorodost, protože je v týmu velmi ceněná", "různorodá pracovní síla je dobrá pro kontakt s různorodými zákazníky", "když je pracovní síla různorodá, společnost může vynaložit méně peněz na školení"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud má zaměstnanec rodinu splácí auto a je aktivní v místní neziskové organizaci, jak by mohl Argyris vysvětlit její špatný pracovní výkon?",
+        options: ["v práci s ním není zacházeno jako s dospělou osobou", "manažeři používají předpoklady teorie Y", "organizační subsystémy jsou neefektivní", "nemá správné pracovní dovednosti"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Manažer, který je reaktivní a tvrdě pracuje na tom, aby přišel na příčinu problémů, které nastaly je popisová jako ______.",
+        options: ["hledač problémů", "řešitel problémů", "racionální myslitel", "strategický oportunista"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Když se zástupci managementu a odborového svazu setkávají a vyjednávají podmínky nové pracovní smlouvy, tento proces se nazývá _______.",
+        options: ["bojkotování", "kolektivní vyjednávání", "stávkování", "vyjednávání o mzdách"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Organizační schéma je nejužitečnější pro ______.",
+        options: ["mapování neformálních struktur", "odstranění efektu funkčního sila", "zobrazení stanovených vztahů podřízenosti", "popis stínové organizace"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Která organizace by byla vhodná pro dynamické a měnící se vnější prostředí?",
+        options: ["vertikální", "centralizovaná", "organická", "mechanistická"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Mezi osobnostními rysy Big five, pojem ______ označuje někoho, kdo má tendenci být zodpovědný, spolehlivý a při plnění úkolů pečlivý.",
+        options: ["autoritářský", "příjemný", "svědomitý", "citově stabilní"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud by si organizace vedla špatně, co by s největší pravděpodobností poradil Henri Fayol jako způsob, jak věci zlepšit?",
+        options: ["naučit manažery lépe plánovat, organizovat, vést a kontrolovat", "poskytovat pracovníkům lepší technologie pro usnadnění jejich práce", "povyšovat pouze ty nejschopnější manažery", "najít způsob, jak zlepšit celkové řízení kvality"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "_______ management předpokládá, že lidé jsou komplexní, s široce měnícími se potřebami.",
+        options: ["klasický", "neoklasický", "behaviorální", "moderní"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Osobní kreativita zahrnuje tvořivé dovednosti, odborné znalosti a _______.",
+        options: ["strategický oportunismus", "podporu řízení", "organizační kulturu", "úkolovou motivaci"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Jedním ze způsobů, jak může manažer vytvořit pozitivní normy v rámci budování týmu, je _______.",
+        options: ["jednat jako pozitivní vzor", "zvětšit velikost skupiny", "zavést groupthink", "izolovat tým na dobu formování týmu"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "V Porterově modelu pěti sil, která z následujících podmínek je z pohledu atraktivity odvětví nejzajímavější?",
+        options: ["mnoho konkurentů", "mnoho substitutů", "nízká vyjednávací síla dodavatelů", "málo vstupních překážek"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Proces plánování není dokončen, dokud ______.",
+        options: ["nebyly identifikovány budoucí podmínky pro splnění cílů", "nebyly stanoveny pružné cíle", "plány nejsou implementovány a výsledky vyhodnoceny", "rozpočty vynakládají na plány prostředky"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Kromě získávání nových trhů se podniky snaží směřovat do zahraničí, aby získaly ______.",
+        options: ["politické riziko", "protectionismus", "nižší náklady na pracovní sílu", "doložku nejvyšších výhod"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud se firma v Hongkongu dohodne se společností Walt Disney na používání loga Disney a legální výrobě šperků ve tvaru kreslených postaviček Disney, Disney se zapojuje do mezinárodního obchodu známého jako ________.",
+        options: ["export", "licencování"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Jeden z hlavních rozdílů mezi mezinárodním podnikem a nadnárodní společností spočívá v tom, že nadnárodní společnost se snaží o provoz _______.",
+        options: ["bez silné národní identity", "alespoň v šesti zahraničních zemích", "pouze s domácími manažery ve vedení", "bez korupce"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Světová obchodní organizace nebo WTO by se s největší pravděpodobností zapojila do sporů mezi zeměmi ohledně _______.",
+        options: ["směnných kurzů", "etnocentrismu", "znárodnění nebo vyvlastnění", "tarifů a protekcionismu"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Výrobce atletické obuvi New Balance zjistil, že přesné kopie návrhů běžeckých bot se v Číně prodávají pod názvem „New Barlun“. Toto je příklad problému _______ v mezinárodním obchodě.",
+        options: ["doložky nejvyšších výhod", "práv duševního vlastnictví"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Pokud se k moci dostane nová vláda a zabaví veškerá zahraniční aktiva v zemi bez jakýchkoliv plateb majitelům, ztráta pro zahraniční firmy se pouvažuje za _______ riziko mezinárodního obchodu.",
+        options: ["franšízní", "politické"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Kdo nejvíce získá, když dolar oslabuje vůči cizí měně, jako je například brazilský Real?",
+        options: ["američtí spotřebitelé brazilských produktů", "brazilské firmy prodávající produkty v Americe", "americké firmy prodávající produkty v Brazílii", "brazilští spotřebitelé evropských produktů"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Který z následujících způsobů je vědci považován za univerzální inhibitor úspěchu při vedení napříč kulturami?",
+        options: ["být pozitivní", "jednat autokraticky", "být dobrým plánovačem", "jednat důvěryhodně"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Která země se často nazývá továrna světa?",
+        options: ["Čína", "Německo", "Brazílie", "USA"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když podnik vyplní skulinu v trhu rychleji než konkurence, je to ______.",
+        options: ["intrapodnikání", "počáteční veřejná nabídka", "výhoda prvního tahu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Majitelé malé firmy, které chce po odchodu do důchodu nebo smrti přenést podnikání na jiné rodinné příslušníky, by měl připravit plán ________.",
+        options: ["odchodu do důchodu", "nástupnictví", "partnerství", "dědictví"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Častým důvodem, proč nové malé podniky často selhávají je, že ________.",
+        options: ["majiteli chybí zkušenosti a obchodní dovednosti", "vládní regulace je příliš velká", "majitel přísně kontroluje peníze a finance", "podnik roste příliš pomalu"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Při ________ si majitel podniku bere peníze jako půjčku, která musí být splacena.",
+        options: ["dluhovém financování", "financování vlastním kapitálem", "partnerském financování", "omezeném financování"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Prvním prvkem dobrého obchodního plánu je _______.",
+        options: ["průmyslová analýza", "marketingová strategie", "shrnutí hlavních částí v krátkých bodech", "soubor výkonnostních milníků"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pro shrnutí hlavních částí obchodního plánu může jako vhodný nástroj posloužit _____.",
+        options: ["ganttův diagram", "raci matice", "soubor výkonnostních milníků", "lean canvas"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "______ převezmou vlastnické podíly v novém podniku výměnou za počáteční fondy.",
+        options: ["podnikatelské inkubátory", "andělští investoři", "syndikáty", "intrapodnikatelé"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Petr věří tomu, že lidé jsou obecně líní, nemají žádné ambice a musí být do práce nuceni. Věří v _________.",
+        options: ["teorii Y", "teorii X", "hygienické motivátory", "v motivaci podle Taylora"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Plýtvání nebo zbytečnost (v) procesu se nazývá.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Nevyváženost, nepravidelnost v procesu se nazývá.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Přetěžování, nepřiměřenost v procesu se nazývá.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Neustálé zlepšování se nazývá.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Uříznutá sim karta, aby jí nebylo možné vložit jinak. Tento přístup lze popsat jako _____ řešení.",
+        options: ["muda", "poka-yoke", "muri", "kaizen"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Vady a opravy lze nazvat.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Nadprodukci lze nazvat.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Výkyvy zásob lze nazvat.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Hluk na pracovišti lze nazvat.",
+        options: ["muda", "mura", "muri", "kaizen"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Záležitosti „úcty“ a „integrity“ jsou při komunikaci spojeny s _______.",
+        options: ["poznámkami", "filtrováním", "důvěryhodností", "etnocentrismem"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Když manažer knihkupectví zjišťuje denní prodeje v oddělení časopisů a porovnává je s denními prodejními cíli, je používána řídící funkce ________.",
+        options: ["plánování", "kontroly"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Pokud manažer nedokáže u všech pracovníků prosadit politiku sankcí za pozdní příchody do práce – to znamená, že umožní některým zvýhodněným zaměstnancům dorazit pozdě bez trestu – by mohlo být považováno za porušení ________.",
+        options: ["morálního absolutismu", "osobních hodnot", "procesní spravedlnosti", "kulturního relativismu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Řízení lidských zdrojů je proces _______, rozvíjení a udržování vysoce kvalitní pracovní síly.",
+        options: ["přilákání", "kompenzace", "posouzení", "výběru"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Pokud manažer rozhodne o zvýšení něčí roční mzdy pouze na základě výše současného platu daného zaměstnance, je zde riziko, že rozhodnutí bude zkreslené z důvodu ________.",
+        options: ["klamu přeživšího", "léčky hráče", "kotvení", "strategického oportunismu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Do zásad brainstormingu nepatří ________.",
+        options: ["generování nápadů", "evaluace nápadů", "zapisování nápadů", "rozvíjení nápadů"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "_______ účel hodnocení výkonu je řešen, když manažer popisuje možnosti školení, které by mohly zaměstnanci pomoci zlepšit budoucí výkonnost.",
+        options: ["rozvojový", "hodnotící", "rozhodovací", "právní"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Proces budování a udržování dobrých pracovních vztahů s těmi, kteří by jednoho dne mohli manažerovi pomoci při realizaci jeho pracovních agend, se nazývá ______.",
+        options: ["řízení", "networking", "emoční inteligence", "podnikání"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Kritická proměnná pro nepředvídané události v situačním modelu vedení Hersey a Blancharda je _______.",
+        options: ["zralost následovníka", "LPC", "struktura úkolu", "emoční inteligence"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když manažeři v procesu plánování používají benchmarking, obvykle se pokoušejí _____.",
+        options: ["stanovit flexibilní rozpočty", "identifikovat osvědčené postupy používané jinými subjekty", "najít nejpřesnější dostupné prognózy", "používat pro plánování cílů odborníky"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Jak může manažer vybudovat důvěryhodnost/kredibilitu pro přesvědčivou komunikaci?",
+        options: ["zajistí, aby odměny za splnění požadavků byly jasné", "zajistí, aby pokuty za nedodržení požadavků byly jasné", "ujistí se, že každý ví, kdo je šéf", "zajistí navázání dobrých vztahů"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Prvním krokem v procesu rozhodování je _______.",
+        options: ["vytvořit seznam alternativ", "vyhodnotit náklady a přínosy každé alternativy", "identifikovat a definovat problém", "provést etickou kontrolu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "_______ je rozhodnutí, ve kterém se všichni členové na začátku diskuse shodnou na dalším postupu.",
+        options: ["konsensus", "jednomyslné rozhodnutí", "kompromis", "synergické rozhodnutí"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Pokud manažer stráví spoustu času vysvětlováním podřízenému, proč nebyl povýšen a upřímně naslouchá jeho obavám, je to příklad pokusu jednat eticky podle ______ spravedlnosti.",
+        options: ["utilitární", "komutativní", "interakční", "univerzální"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Manažer neplní koncepci MBO (řízení podle cílů), pokud ________.",
+        options: ["podřízeným stanoví výkonnostní cíle", "zůstává v kontaktu a snaží se podporovat podřízené v jejich práci", "společně s podřízenými přezkoumává výsledky výkonnosti", "vede písemný záznam o výkonnostních cílech podřízených"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když se lídr změny pokusí vypořádat s odporem tím, že se snaží tajně ovlivnit ostatní, vypouští pouze selektivní informace a/nebo strukturuje události ve prospěch požadované změny, je to příklad ________.",
+        options: ["racionálního přesvědčování", "manipulace a kooptace", "vyjednávání", "usnadnění"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Maslowův vývojový princip je završen na úrovni potřeby _______.",
+        options: ["růstu", "seberealizace", "dosažení", "sebeúcty"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Inovace výrobků vytvářejí nové zboží nebo služby pro zákazníky, zatímco inovace ______ vytvářejí nové způsoby, jak v organizaci věci dělat.",
+        options: ["obsahu procesu", "kvality", "úkolu"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "______ v BCG matici by měl/a na trhu s nízkým růstem vysoký podíl na trhu. pes",
+        options: ["dojná kráva", "otazník", "hvězda"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "_______ se objevuje, když skupina lidí může dosáhnout více než její členové, kdyby pracovali jednotlivě.",
+        options: ["rozdělení rolí", "vzájemná shoda", "synergie", "životaschopnost týmu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Emocionální inteligence nám pomáhá efektivně řídit sebe a naše vztahy. Někdo, kdo má vysokou emoční inteligenci, bude mít schopnost _______, schopnost přemýšlet ještě před tím než jedná a ovládnout potenciální rušivé emoce a činy.",
+        options: ["stanovit agendy", "ukázat motivaci", "sebeovládání", "jednat jako vůdce"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Řízení pomocí výjimek znamená _______.",
+        options: ["řízení pouze v případě potřeby", "zaměření pozornosti tam, kde je potřeba jednat nejvyšší", "změna normy v průběhu činnosti", "řízení jen v situacích, kdy ses běžně řídit organizace nemá"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Jakmile jsou stanoveny cíle a normy, jaký další krok v kontrolním procesu nastane?",
+        options: ["změřit výsledky", "podniknout nápravná opatření", "porovnat výsledky s cíli", "upravit normy"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Zaměstnanec s vysokou mírou ________ moci se podle McClellandovy teorie snaží použít moc pro dobro organizace.",
+        options: ["poziční", "odborné", "osobní", "společenské"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "V Kohlbergově výzvě ________ úroveň morálního vývoje znamená, že od jedince lze očekávat, že bude jednat v souladu s vrstevníky, plnit povinnosti a dodržovat pravidla společenského chování.",
+        options: ["postkonvenční", "konvenční", "předkonvenční", "nekonvenční"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Nejvyšší úroveň v Maslowově hyerarchii je/jsou _______.",
+        options: ["bezpečí", "úcta", "seberealizace", "fyziologické potřeby"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "V rámci metody CPM/PERT pojem „CPM“ znamená ________.",
+        options: ["metoda kritické cesty", "management kontrolovaného plánování", "mapa kontrolního plánu", "aktuální plánovací matice"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Socializace nově příchozích probíhá během ______ kroku personálního procesu.",
+        options: ["zaškolovacího", "náborového", "výběrového", "konkurzního"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "______ plánování identifikuje alternativní postupy k původnímu plánu, které budou spuštěny, pokud nastanou potíže s původním plánem.",
+        options: ["benchmarkové", "participační", "kolektivní", "kontingenční"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Míra pracovní spokojenosti je z výzkumů potvrzena jako silný prediktor ________.",
+        options: ["pracovního výkonu", "syndromu vyhoření", "svědomitosti", "absentérství"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Když má někdo vysoké pozitivní „očekávání“, v motivační teorii očekávání to znamená, že daná osoba _______.",
+        options: ["věří, že může dosáhnout očekáváné výkonnosti", "si vysoce cení odměn, které jsou nabízeny", "vidí vztah mezi výkonem a odměnou", "věří, že odměny jsou spravedlivé"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Který etický postoj byl kritizován jako zdroj etického imperialismu?",
+        options: ["individualismus", "absolutismus", "utilitarismus", "relativismus"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Pokud se někdo dopustí toho, co Hofstede nazývá „ekologickým klamem“, o co se pravděpodobně jedná?",
+        options: ["o nezohlednění monochronického chování", "o předpoklad, že všichni členové kultury vyhovují obecně rozšířenému stereotypu", "zdůrazňování proxemik v časové orientaci", "zapomínání, že kulturní inteligenci se lze naučit"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Která z následujících odpovědností je nejvíce spojena s prací generálního ředitele nebo generálního ředitele velké společnosti?",
+        options: ["propojení organizace s vnějším prostředím", "přezkoumávání ročních mzdových výdajů zaměstnanců", "sledování krátkodobého plnění cílů pracovních skupin", "vedení rozhovorů při přijímání nových zaměstnanců"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Jedním ze závěrů Hawthornské studie bylo, že _______.",
+        options: ["studie pohybu by mohly zlepšit výkonnost", "skupiny mohou někdy omezit produktivitu svých členů", "lidé dobře reagují na peněžní odměny", "orgány dohledu by se měly vyhnout úzkým vztahům se svými podřízenými"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Fámy a odpor vůči změnám jsou potenciální nevýhody často spojené s ________.",
+        options: ["virtuálními organizacemi", "neformálními strukturami", "efektem funkčního sila", "týmy s různými funkcemi"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Pracovníci, kteří následují komprimovaný rozvrh pracovního týdne, nejčastěji pracují 40 hodin ________.",
+        options: ["ve 3 ½ dnech", "ve 4 dnech", "v 5 dnech", "v rámci pružného harmonogramu"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Která chyba při rozhodování je nejvíce spojena se starým výrazem: „Pokud neuspěješ, zkus to znovu“?",
+        options: ["klam přeživšího", "klam zvyšujícího se závazku", "klam potvrzení", "příliš pozdě na neúspěch"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Amorální manažer ________.",
+        options: ["vždy jedná s přihlédnutím k etickým otázkám", "vědomě se chová neeticky", "využívá znalosti etiky pro své nemorální cíle", "jedná neeticky, ale neúmyslně"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Nižší úrovně Maslowovy pyramidy odpovídají potřebám _______ v teorii ERG.",
+        options: ["růstu", "příslušnosti", "existence", "dosažení"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Termín pro nepříjemné pocity, které se objeví, když se změní něčí chování, a to není v souladu s dříve vyjádřeným postojem, je _________.",
+        options: ["odcizení", "kognitivní disonance", "pracovní nespokojenost", "syndrom vyhoření"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Je-li manažer požádán, aby odůvodnil nový návrh rozpočtu vytvořený na základě předpokládaných činností, a nikoliv jako úprava rozpočtu z minulého roku, představí _____.",
+        options: ["sestavování rozpočtu s nulovým základem", "strategické plánování", "provozní plánování", "kontingenční plánování"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Aliance, které spojují firmy v oblasti řízení dodavatelského řetězce, jsou příkladem toho, jak se podniky snaží používat strategie ______.",
+        options: ["B2C", "růstu", "spolupráce", "koncentrace"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Která z následujících vlastností je jednou z charakteristik Weberovy byrokracie?",
+        options: ["málo pravidel a postupů", "neosobnost", "povýšení na základě výsad, nikoli zásluh", "nejednoznačná hierarchie pravomocí"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Groupthink (skupinové myšlení) se nejčastěji vyskytuje v týmech, které jsou _______.",
+        options: ["velké", "různorodé", "vysoce výkonné", "vysoce soudržné"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Když se členové marketingového oddělení drží při sobě, sdílejí vtipy a dokonce i slangový jazyk, je pravděpodobné, že se vytváří ________ subkultura.",
+        options: ["pracovní", "generační", "genderová", "etnická"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Z pohledu time managementu, který manažer bude pravděpodobně nejlépe ovládat svůj čas? Ten kdo ________.",
+        options: ["nejprve pracuje na urgentních věcech", "si vytyčí priority", "nejprve pracuje na e-mailech, aby byl v obraze", "nejprve pracuje s nejnovějšími informacemi"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Program celkového řízení kvality je nejvíce spojován s _______.",
+        options: ["CQM", "neustálým zlepšováním", "návratnost vlastního kapitálu", "analýzou bodu zvratu"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Příběhy popisující minulé úspěchy organizace a hrdiny, jako jsou zakladatelé společnosti, jsou součástí toho, co se nazývá _______ kultura.",
+        options: ["pozorovatelná", "neoficiální", "funkční", "vnitřní"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Zástupce klasického pohledu na sociální odpovědnost podniků by s největší pravděpodobností souhlasil s kterým z následujících tvrzení?",
+        options: ["společenská odpovědnost zlepšuje veřejný obraz o podnikání", "primární odpovědností podniků je maximalizovat zisky", "zodpovědným jednáním se podniky vyhýbají vládní regulaci", "podniky by si měly při podnikání vést dobře"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Plánování je nejlépe popsáno jako proces ________ a ________.",
+        options: ["rozvíjení budoucích předpokladů; jejich hodnocení", "měření výsledků; podnikání nápravných opatření", "měření minulých výkonů; cílení na budoucí výkon", "stanovování cílů; rozhodování o tom, jak je dosáhnout"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Nejbezpečnější závěr o soukromí v elektronických komunikacích je, že _________.",
+        options: ["je zaručeno zákonem", "může být zajištěno pokročilým šifrováním", "neexistuje"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Které prohlášení o vztahu spokojenosti a pracovního výkonu je na základě výzkumu nejpřesnější?",
+        options: ["spokojený zaměstnanec bude i produktivní zaměstnanec", "produktivní zaměstnanec bude spokojený zaměstnanec", "neexistuje žádný vztah mezi spokojeností a produktivitou v práci", "produktivní zaměstnanec, dobře odměněný za výkon, bude i spokojený zaměstnanec"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "V souvislosti s vazbou mezi špatným řízením a etickým chováním výzkum ukazuje, že ________.",
+        options: ["většina oznamovatelů chce zvýšit plat", "pouze top manažeři skutečně slouží jako vzory etického chování", "dobrý etický kodex urovná jakékoliv případné nedostatky v řízení", "manažeři, kteří stanovili pro své podřízené nereálné cíle, mohou způsobit neetické chování"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Takzvaná triple bottom line výkonnosti organizace by měla zahrnovat prvky finanční, sociální a _______.",
+        options: ["životního prostředí", "filantropické", "právní", "ekonomické"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Prvním krokem v procesu plánování je ________.",
+        options: ["definovat své cíle", "rozhodnout, jak se dostat k cíli", "identifikovat možné budoucí scénáře", "jednat rychle, abychom nepřišli o příležitosti"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "________ je aktivním dohledem vrcholového řízení v takových oblastech jako je firemní strategie a podávání finančních zpráv.",
+        options: ["analýza hodnotového řetězce", "produktivita", "externí zajišťování zdrojů", "správa a řízení společnosti"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Po které stránce národní kultury dosáhly nejvyššího hodnocení společně USA a Japonsko v rámci původního Hofstedova průzkumu?",
+        options: ["mužskost, ženskost", "dlouhodobé, krátkodobé", "vyhýbání se vysoké nejistotě, kolektivismus", "individualismus, maskulinita"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Někdo, kdo má jasný smysl pro budoucnost a předává informace o krocích potřebných k tomu, aby se k ní dostal, je považován za _________.",
+        options: ["leadera zaměřeného na úkoly", "leadera orientovaného na lidi", "transakčního leadera", "leadera – vizionáře"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Nejlepší způsob, jak se pokusit zvýšit soudržnost týmu, je __________.",
+        options: ["zahájit soutěž s jinými týmy", "přidat více členů", "snížit izolaci od jiných skupin", "zvýšit rozmanitost členů"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když Coke a Pepsi utratí miliony za reklamy, které se snaží přesvědčit zákazníky, že jejich produkty jsou jedinečné, sledují strategii _________.",
+        options: ["obráceného benchmarkingu", "koncentrace", "diverzifikace", "diferenciace"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Elektronická čtečka Kindle od Amazonu a iPad od Applu jsou příklady ________.",
+        options: ["inovací obchodního modelu", "společenských inovací", "inovací výrobku", "inovací procesu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Která zásada uvádí, že osoba by měla v organizaci přijímat příkazy pouze od jednoho šéfa?",
+        options: ["skalární", "kontingenční", "hawthornská", "jednotnosti velení"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Která z následujících možností je správná?",
+        options: ["McClelland – ERG teorie", "Skinner – teorie zesílení", "Vroom – teorie spravedlnosti", "Locke – teorie očekávání"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Při interakci s rozzlobeným spolupracovníkem, který si stěžuje na pracovní problém, by se manažer zkušený v aktivním naslouchání pravděpodobně pokusil _______.",
+        options: ["navrhnout, aby se konverzace konala později, až se spolupracovník uklidní", "poukázal na to, že konverzace by se měla lépe konat na jiném místě", "přeformulovat stížnost spolupracovníka za účelem povzbudit ho, aby řekl více"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Které z následujících charakteristik by při plánování měly mít cíle a úkoly?",
+        options: ["tak snadné, aby při jejich plnění nikdo nepohořel", "realistické, kterých je možno dosáhnout, i když stále náročné", "otevřené, bez jasného cíle", "bez stanoveného harmonogramu nebo termínů, ale s jasně stanoveným cílem"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Společnost nakupuje látky v jedné zemi, návrhy vytváří v jiné zemi, oblečení šije také v jiné zemi a výsledný produkt prodává v dalších zemích. Tato společnost se aktivně zapojuje do praxe ________.",
+        options: ["migrace pracovních míst", "globální účinnosti výkonu", "vytváření globálních hodnot", "využívání globálních zdrojů"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Styl vedení vůdce, jehož činy indikují postoj „dělejte, jak chcete a neobtěžujte mě“, by byl označen jako _______.",
+        options: ["autokratický", "country club", "demokratický", "laissez-faire"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Pokud jde o chování leaderů, někdo, kdo se zaměřuje na velmi dobrou práci při plánování pracovních úkolů, stanovování výkonnostních standardů a monitorování výsledků, by byl označen jako ________.",
+        options: ["zaměřený na úkoly", "orientovaný na službu", "zaměřený na dosažení úspěchu", "transformační"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když někdo zažije kulturní šok na studijní cestě do zahraničí, první etapou bude pravděpodobně úzkost způsobená zmatkem v novém kulturním prostředí. Jaká je další fáze kulturního šoku?",
+        options: ["prožití pocitu sebevědomí z malých vítězství při setkávání s odlišnostmi", "vyvolání přímého podráždění a zlosti ohledně způsobu jednání této nové kultury", "touha se vzdát a okamžitě jet domů", "přijímání reality a užívání si dobrých i špatných aspektů odlišností"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když pracovník obdrží e-mailem interní sdělení od šéfa s informacemi o změnách ve svém úkolu a skončí zmatený, protože tomu nerozumí, šéf při komunikaci provedl špatnou volbu ________.",
+        options: ["slov", "kanálu", "neverbální komunikace", "filtrů"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "________ je kritérium, jehož ověření mohou organizace zákonně odůvodnit při hledání uchazečů o do běžného zaměstnání.",
+        options: ["fyzická zdatnost uchazeče", "pracovní kvalifikace", "reálný náhled pracovní pozice", "věk"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Manažer, který se rozhodne nepřijmout nového zaměstnance, který právě ukončil studium na místní soukromé univerzitě, protože poslední zaměstnanec, který vystudoval tuto univerzitu měla nízkou výkonnost, se stává obětí zkreslení/chyby ________.",
+        options: ["dostupnosti", "kotvení", "přeživšího"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "______ složka postoje je to, co ukazuje na víru člověka v něco, zatímco ______ složka označuje konkrétní pozitivní nebo negativní pocit o dané věci.",
+        options: ["kognitivní; afektivní", "emocionální; afektivní", "kognitivní; atribuční", "behaviorální; atribuční"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když se zahraniční návštěvník v Indii zúčastní večeře a kritizuje jako „primitivní“ místní zvyk stravování svými prsty, lze říci, že jedná _______ způsobem.",
+        options: ["kulturně inteligentním", "polychronickým", "monochronickým", "etnocentrickým"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Kdo je v komunikačním procesu zodpovědný za kódování zprávy?",
+        options: ["odesílatel", "příjemce", "pozorovatel", "poradce"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "_______ znamená, že organizace plně integruje členy menšinových i majoritních kultur.",
+        options: ["rovná pracovní příležitost", "pozitivní diskriminace", "symbolické vedení", "pluralismus"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "635 neobsahuje _________.",
+        options: ["5 minut", "5 lidí", "6 lidí", "3 nápady"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Plánované a spontánní obřady a oslavy pracovních úspěchů ilustrují, jak používání ______ pomáhá budovat silnou firemní kulturu.",
+        options: ["odměn", "struktur", "základních hodnot", "obřadů a rituálů"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Organizace, která používá ________ strukturu by měla očekávat, že více problémů bude řešeno na nižších úrovních a že top manažeři budou mít více času na to, aby se zapojili do strategického uvažování.",
+        options: ["virtuální", "maticovou", "funkční", "produktovou"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Organizace, která zaměstnává na plný úvazek jen několik „klíčových“ nebo nezbytných zaměstnanců a outsourcují zbytek, vykazuje známky použití ________ struktury.",
+        options: ["funkční", "divizní", "síťové", "týmové"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud si vrcholový management organizace stanoví cíl, že v následujících šesti měsících při najímání nových zaměstnanců o 15 % zvýší počet žen a zástupců menšin, jedná se z pohledu kontroly o příklad ________.",
+        options: ["vstupního standardu", "výstupního standardu", "řízení založeného na výjimkách", "souběžného standardu"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Efektivním manažerem je někdo, kdo pomáhá druhým dosáhnout vysoké úrovně _______ a _________.",
+        options: ["platu; spokojenosti", "výkonu; spokojenosti", "výkonu; platu", "platu; kvalitního pracovního života"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Systém reportování dvěma vedoucím je potenciálním zdrojem problémů a jedním z klíčových aspektů ________ struktur.",
+        options: ["funkčních", "maticových", "síťových", "produktových"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Osobní rysy, které jsou nyní pro manažerský úspěch považovány za důležité, zahrnují _______.",
+        options: ["sebevědomí", "pohlaví", "věk", "osobnost"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když manažer odmítá povýšit kvalifikovanou pracovnici jen proto, že se mu nelíbí, že je Romka, je to příklad ________.",
+        options: ["diskriminace", "diverzity", "využívání selského rozumu", "ekonomie volných agentů"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Výrobní podnik s funkční strukturou nedávno získal dva další podniky s velmi odlišnými produktovými řadami. Generální ředitel zvažuje zavedení ________ struktury, aby bylo možné se lépe zaměřit na jedinečné potřeby každé dané oblasti produktů.",
+        options: ["virtuální", "týmové", "divizní"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Za jakých rozhodovacích okolností se manažer zabývá pravděpodobnostmi možných kroků a jejich důsledků?",
+        options: ["za rizika", "za jistoty", "za nejistoty", "za situace znalosti tvrdých faktů"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "_______ je v rámci využití kanálů bohatší, než _______.",
+        options: ["interní zpráva; záznamník", "dopis; video konference", "okamžitá zpráva; e-mail", "záznamník; telefonní rozhovor"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Jedním z pravidel pro konstruktivní zpětnou vazbu je zajistit, aby byla vždy ________.",
+        options: ["spíše obecná než konkrétní", "nepřímá spíše než přímá", "podávána v malých dávkách", "předána v čase vhodném pro odesílatele"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud manažer dovolí, aby jedna charakteristika osoby – řekněme, příjemná osobnost – ovlivnila celkové hodnocení výkonu daného jednotlivce, manažer podléhá percepčnímu zkreslení známému jako __________.",
+        options: ["haló efekt", "řízení vytváření dojmů", "stereotypizace", "projektování"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Který ze tří přístupů leadershipu k rozmanitosti (diverzitě), identifikovaných Thomasem je zaměřen na najímání zaměstnanců z řad etnických a náboženských menšin?",
+        options: ["rovné pracovní příležitosti", "pozitivní diskriminace", "oceňování rozmanitosti", "management rozmanitosti"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Sledování filmů pomocí předplacené služby (Netflix) a příjmy z inzerce z internetových vyhledávačů (google) jsou příklady _________.",
+        options: ["inovací obchodního modelu", "společenských inovací", "inovací výrobku", "inovací procesu"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Kdyby Douglas McGregor slyšel učitelku, že si stěžuje, že její žáci jsou líní a nezodpovědní, řekl by, že tyto domněnky ________.",
+        options: ["narušují ideály vědeckého managementu", "se příliš zaměřují na potřeby", "vytváří negativní sebenaplňující se proroctví", "ukazují na kontingenční myšlení"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Posledním krokem v rozhodovacím procesu je ________.",
+        options: ["zvolit preferovanou alternativu", "vyhodnotit výsledky", "najít a definovat problém", "vytvářet alternativy"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Konflikt mezi zralou dospělou osobností a rigidní organizací byl hlavním zájmem _______.",
+        options: ["argyrise", "folletta", "gantta", "fullera"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Pokud vedoucí týmu musí vyhodnotit 10 % členů týmu jako „nejlepších“, 80 % jako „dobrých“ a 10 % jako „nepřijatelných“, je to příklad _______ k hodnocení výkonnosti.",
+        options: ["názorného přístupu", "přístupu kritického incidentu", "přístupu ratingové stupnice zakotvené v chování", "přístupu nucené distribuce"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Co je příkladem strategie spolupráce?",
+        options: ["omezování", "strategické spojenectví", "konkurs", "vertikální integrace"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Osoba s _______ osobností, která se snaží ovlivnit druhé, aby dosáhla svých osobních cílů, preferuje jednat bez emocí a manipulativně.",
+        options: ["extrovertní", "citově založenou", "sebeovládající", "machiavelistickou"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Jestliže manažer přiřadí Petra do oddělení vztahů se zákazníky, protože má silné sociální potřeby a Janu každý den velice chválí, protože má silné potřeby ega, tak předvádí _______.",
+        options: ["systémové myšlení", "teorii X", "kontingenční myšlení", "administrativní principy"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Do zásad brainstormingu nepatří _______.",
+        options: ["zákaz evaluace", "generování zásad", "zapisování nápadů", "rozvíjení nápadů"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Nejvíce participativní z plánovaných strategií změny je ________.",
+        options: ["vyjednávání a dohoda", "racionální přesvědčování", "sdílená pravomoc", "vzdělávání a komunikace"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Přístup „assessment centrum“ k výběru zaměstnanců se při hodnocení pracovních schopností kandidáta do značné míry opírá o ______.",
+        options: ["simulace a zážitková cvičení", "testy inteligence a emoční inteligence", "360 zpětnou vazbu", "formální rozhovory s účastníky"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když lidé v konfliktní situaci velmi spolupracují, ale nejsou příliš asertivní, je pravděpodobné, že budou používat který styl řízení konfliktů?",
+        options: ["vyhýbání se", "autoritativní", "spolupráce", "urovnávání neshod"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Předpokladem teorie zesílení je:",
+        options: ["chování je navázáno na prostředí", "motivace vychází z pozitivního očekávání", "potřeby vyššího řádu stimulují tvrdou práci", "odměny považované za neférové jsou demotivátory"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Dva zaměstnanci mluví na pracovišti o etice. Jan říká, že etická výchova a etické kodexy jsou bezcenné; Katka říká, že jsou jedinými způsoby, jak zajistit etické chování všech zaměstnanců. Kdo má pravdu a proč?",
+        options: ["Jan – nikdo se doopravdy nezajímá o etiku v práci", "Katka – pouze daná organizace může ovlivnit etické chování", "Ani Jan, ani Katka – školení a kodexy mohou podpořit, ale nikdy nemohou zaručit, etické chování"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "V hierarchii cílů mají plány na nižších úrovních působit jako _______ pro realizaci plánů na vyšší úrovni.",
+        options: ["prostředky", "cíle", "scénáře", "referenční hodnoty"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Poctivost, společenská odpovědnost a služby zákazníkům jsou příklady ______, které se mohou stát základem kultury organizace.",
+        options: ["obřadů a rituálů", "hodnot", "subsystémů", "myšlenek"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Dvě otázky, které Porter pokládá, aby určil správnou konkurenční strategii pro podnik nebo produktovou řadu, jsou: 1 – jaký je rozsah trhu? 2 - _________?",
+        options: ["jaký je podíl na trhu", "jaký je zdroj konkurenčních výhod", "jaké jsou klíčové kompetence", "jaká je atraktivita průmyslu"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Který z příkladů nejlépe vystihuje vedoucího, který používá spíše popisnou než hodnotící zpětnou vazbu?",
+        options: ["jste flákač", "jste nezodpovědný zaměstnanec, který chodí opakovaně pozdě do práce", "svým přístupem k pracovní době způsobuje týmu problémy", "tento měsíc jste již třikrát přišel pozdě do práce"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Pokud je zamýšlený význam odesílatele a interpretovaný význam příjemce stejný, komunikace je ________.",
+        options: ["účinná", "přesvědčivá", "pasivní", "výkonná"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Co se týká proxemik jako tichého jazyka kultury, o co bychom se měli zajímat?",
+        options: ["jak lidé využívají mluvené slovo ke komunikaci", "jak lidé používají neverbální komunikaci", "jak lidé využívají čas ke komunikaci", "jak lidé využívají prostor ke komunikaci"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Interpersonální styl řízení konfliktů s největším potenciálem pro skutečné řešení konfliktů je _________.",
+        options: ["kompromis", "soutěž", "vyhýbání se", "spolupráce"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Běžná chyba manažerů čelících krizovým situacím je ________.",
+        options: ["snažit se získat příliš mnoho informací, než odpoví", "přílišné spoléhání na rozhodování ve skupině", "izolovat se, aby se sami rozhodli", "že zapomenou použít svůj předem připravený scénář"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Přínosy plánování by měly zahrnovat _______.",
+        options: ["lepší zacílení", "menší potřebu kontroly", "přesnější prognózy", "vyšší zisk"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Výzkumy Mintzberga a dalších dospěly k závěru, že většina manažerů ______.",
+        options: ["pracuje většinou poklidným tempem", "má pro plánování vymezené soukromé časové bloky", "neustále žije pod tlakem výkonu odpovědnosti", "má výhodu kratších pracovních týdnů, které využívá při networkingu"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Manažerský konzultant, který manažerům radí, aby pečlivě sledovali práci, školili pracovníky, aby byli efektivní, a propojovali plat s výkonem práce využívá nápady z ______.",
+        options: ["vědeckého managementu", "kontingenčního myšlení", "prací Henriho Fayola", "Teorie Y"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Který teoretik vedení tvrdí, že styl vedení je silně zakotven v osobnosti, a proto je velmi těžké jej změnit?",
+        options: ["Daniel Goleman", "Peter Drucker", "Fred Fiedler", "Robert House"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Když člen týmu projeví dle Maslowovy pyramidy silné potřeby ega, měl by vedoucí týmu najít způsoby, jak propojit práci této osoby _______.",
+        options: ["s odměnou vázanou na výkon týmu", "s individuální chválou a uznáním", "se sociální interakcí s ostatními členy týmu", "se zpochybněním individuálních výkonnostních cílů"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Když jeden člen týmu radí jinému členovi týmu, že „jeho chování překračuje hranici slušného chování na pracovišti,“ vykonává formu _______ kontroly nad nevhodným chováním ostatních.",
+        options: ["klanové", "tržní", "interní", "předběžné"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když manažer řekne: „Protože jsem šéf, musíš udělat co řeknu“, o jakou mocenskou záležitost se jedná?",
+        options: ["trestající", "legitimní", "morální", "autoritářskou"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Manažerská moc = _________ x ________.",
+        options: ["moc odměny; moc trestu", "moc odměny; moc odborníka", "legitimní moc; poziční moc", "poziční moc; osobní moc"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Hawthornské studie se staly důležitými v dějinách managementu, protože zvýšily povědomí o vlivu ________ na produktivitu.",
+        options: ["organizačních struktur", "lidských faktorů", "podmínek fyzické práce", "platu a odměn"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Jednou z doporučených strategií pro jednání se členem skupiny, který se poflakuje je ________. následkem peer effektu",
+        options: ["předefinovat úkoly, aby se příspěvky jednotlivců staly viditelnějšími", "požádat jiného člena týmu, aby ho povzbuzoval. Tak lze dosáhnout vyššího zapojení", "dát mu extra odměnu s předpokladem, že se bude cítit vinen a zlepší svůj přístup", "nechat být. Čas se o něj dříve nebo později postará."],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Kterou z otázek je nejlepší si pokládat, pokud zahajujeme proces strategického řízení?",
+        options: ["„co je naše poslání?“", "„jak dobře si v současné době vedeme?“", "„jak se můžeme dostat tam, kde chceme být?“", "„proč si nevedeme lépe?“"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "________ představuje spíše intenzivní, ale krátkodobý pocit o osobě nebo situaci, zatímco ________ popisuje obecnější pozitivní nebo negativní stav mysli.",
+        options: ["stresor; nejednoznačnost rolí", "vnější těžiště kontroly; vnitřní těžiště kontroly", "zkreslení sloužící sobě; haló efekt", "emoce; nálada"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "635 neobsahuje ________.",
+        options: ["5 minut", "6 lidí", "6 nápadů", "3 nápady"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Jakmile jsou stanoveny cíle a normy, jaký další krok v kontrolním procesu nastane?",
+        options: ["změřit výsledky", "podniknout nápravná opatření", "porovnat výsledky s cíli", "upravit normy tak, aby odpovídaly okolnostem"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Základní pravidlo týmové dynamiky by mohlo být stanoveno tímto způsobem: Čím větší _______ v týmu, tím větší shoda ohledně pravidel.",
+        options: ["členská rozmanitost", "soudržnost", "jasnost úkolu", "soutěživost mezi členy"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Přijímací pohovor, který u stejné osoby přinese v průběhu času rozdílné výsledky, postrádá _________.",
+        options: ["platnost", "spolehlivost", "realismus", "behaviorální kotvy"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "V právním kontextu řízení lidských zdrojů, na kterou z následujících otázek je s největší pravděpodobností pro tazatele bezpečné se uchazeče o zaměstnání zeptat během telefonického rozhovoru?",
+        options: ["jste těhotná nebo plánujete brzy založit rodinu?", "jaké máte dovednosti, které by vám pomohly tuto práci dělat opravdu dobře?", "budete moci pracovat nejméně deset let před odchodem do důchodu?"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Tomáš a Markéta jsou vysoce motivovaní zaměstnanci. S vědomím toho mohou očekávat, že budou _______.",
+        options: ["tvrdě pracovat", "vysoce výkonní", "vysoce spokojení", "vysoce nespokojení"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "________ je rozhodnutí, ve kterém se všichni členové shodnou na dalším postupu a jsou s rozhodnutím spokojení (přesvědčeni například dobrou argumentací).",
+        options: ["konsensus", "jednomyslné rozhodnutí", "kompromis", "synergické rozhodnutí"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "organizace se silnou kulturou má s největší pravděpodobností ________.",
+        options: ["těsnou, byrokratickou strukturu", "uvolněnou, flexibilní podobu", "malý počet zaměstnanců", "jasně dané poslání"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Ve Fiedlerově kontingenčním modelu jsou vysoce příznivé i vysoce nepříznivé situace nejlépe řešeny _______ motivovaným stylem vedení.",
+        options: ["úkolem", "vizí", "etikou", "vztahem"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Vize, charisma, integrita a symbolika jsou všechno atributy typicky spojené s _______.",
+        options: ["vůdci orientovanými na lidi", "demokratickými leadery", "transformačními leadery", "transakčními leadery"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "V malajské kultuře je běžné, že si lidé cení týmové práce a projevují velkou účtu autoritě. Hofstede by tuto kulturu popsal jako ________.",
+        options: ["vyhýbající se nejistotě a feministickou", "univerzalistickou a partikularistickou", "kolektivistická s mocenskými vzdálenostmi", "dlouhodobě orientovanou a maskulinní"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud by vrcholový management společnosti Google oznámil, že firma bude kupovat Federal Express, znamenalo by to růstovou strategii _______.",
+        options: ["diverzifikace", "koncentrace", "horizontální integrace", "vertikální integrace"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "_______ má za následek velkou změnu směru organizace, zatímco _______ provádí drobné úpravy současných způsobů, jak věci dělat.",
+        options: ["změna lámání rámce; radikální", "změna ohybu rámce; přírůstková", "transformační změna; lámání rámce", "transformační změna; přírůstková"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Jak se očekává, že bude jednat osoba s autoritativní osobností?",
+        options: ["se silnou tendencí řídit se příkazy", "napadat autoritu ostatních", "pokoušet se s nížit rozdíly v postavení", "vždy flexibilně v osobním chování"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Když organizační schéma ukazuje, že ředitelé pro marketing, finance, výrobu a nákup reportují generálnímu řediteli, management používá ________ strukturu.",
+        options: ["funkční", "maticovou", "síťovou", "produktovou"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Tým provádějící velmi kreativní a nestrukturované úkoly s největší pravděpodobností uspěje pomocí _______.",
+        options: ["decentralizované komunikační sítě", "rozhodnutí podle pravidla většiny", "rozhodnutí podle pravidla menšiny", "spíše úkolových než udržovacích činností"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "_______ je forma atribuční chyby, která zahrnuje obviňování druhých z problémů, které sami možná nezpůsobili.",
+        options: ["zkreslení sloužící sobě", "základní atribuční chyba", "projektování", "sebemonitorování"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Rovnice intelektuálního kapitálu uvádí: intelektuální kapitál = _________ x závazek.",
+        options: ["rozmanitost", "důvěra", "kompetence", "komunikace"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Když zahraniční investice vytvoří nová pracovní místa, která jsou obsazena místními tuzemskými pracovníky, někteří nazývají výsledek ________, na rozdíl od kontroverznějšího pojmu outsourcing.",
+        options: ["globalizace", "insourcing", "joint venture", "licencování"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Když je MBO (řízení podle cílů) prováděno správně, kdo vytváří hodnocení výkonů člena týmu?",
+        options: ["člen týmu", "vedoucí týmu", "jak člen týmu, tak vedoucí týmu", "vedoucí týmu, člen týmu a konzultant (může být interní i externí)"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "V Houseově teorii cesty a cíle by styl vedení leadera, který pro ostatní stanoví náročné cíle, by označen jako ________.",
+        options: ["autokratický", "zaměřený na úspěch", "transformační", "direktivní"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Jestliže se dnes manažerská praxe odklání od systému příkazů a kontrol, tak k čemu směřuje?",
+        options: ["koučování a facilitaci", "story-tellingu a prodeji", "využívání push-pull strategie", "přístup cukru a biče"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Problémy efektu funkčních sil nastávají, když lidé v různých funkcích _______.",
+        options: ["mezi sebou nekomunikují", "se snaží vzájemně si pomáhat se zákazníky", "tráví příliš mnoho času koordinací rozhodnutí", "se zaměřují spíše na produkty než na funkce"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Zelená inovace je nejvíce spojena s konceptem ________.",
+        options: ["pozorovatelné kultury", "základní kultury", "skunkworks", "udržitelnosti"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Náklady, přínosy, časové hledisko a _______ patří mezi doporučená kritéria pro hodnocení možných postupů v rozhodovacím procesu.",
+        options: ["etičnost", "analýza minulých rozhodnutí", "dostupnost", "jednoduchost"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Z pohledu time managementu, který manažer bude pravděpodobně nejlépe ovládat svůj čas? Ten kdo _________.",
+        options: ["se pokouší nikdy neříct „ne“ na požadavky ostatních", "nejprve pracuje na nejdůležitějších věcech", "okamžitě reaguje na telefonáty a e-maily", "má „dveře do kanceláře vždy otevřené“"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Členové týmu jsou v rámci týmového rozvoje více motivovaní a lépe schopni řešit konflikty během fáze ________.",
+        options: ["formování", "normování", "optimálního výkonu", "ukončení činnosti"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "________ je rozhodnutí, ve kterém se všichni členové shodnou na dalším postupu za účelem dosažení shody, i když nejsou spokojeni se samotným výsledkem.",
+        options: ["konsensus", "kompromis", "jednomyslné rozhodnutí"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Aby manažer, který používá strategii nátlaku, docílil plánované změny, se s největší pravděpodobností spoléhá na sílu ________.",
+        options: ["odborné znalosti", "odkazu", "legitimity", "informace"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Zaměstnanec, který v organizaci odhalí etické přestupky, se obvykle nazývá ________.",
+        options: ["whistleblower", "zastánce etiky", "ombudsman", "zainteresovaná osoba"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Hlavním účelem organizování, jako řídící funkce, je ________.",
+        options: ["ujistit se, že výsledky se shodují s plány", "zajistit osoby a zdroje, aby mohla být práce vykonána", "vytvořit nadšení pro danou práci", "propojit strategie s operačními plány"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Diagram _______ graficky zobrazuje plánování úkolů potřebných k dokončení projektu.",
+        options: ["výjimky (exception diagram)", "Taylora (taylorův diagram)", "gantta (ganttův diagram)", "následné akce (diagram následné akce)"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "_______ jsou speciální silné stránky, které organizace má nebo dělá výjimečně dobře a které jí pomáhají překonat konkurenty.",
+        options: ["strategie", "klíčové kompetence", "aliance", "provozní cíle"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Podle výzkumů zabývajících se etikou na pracoviště je/jsou pro zaměstnance při jejich práci ______ častým zdrojem tlaků, která vytvářejí etická dilemata.",
+        options: ["klesající firemní kultura", "dlouhá pracovní doba", "nízký plat", "požadavky nadřízených"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Schopnost firmy neustále překonávat svou konkurenci se nazývá _______.",
+        options: ["vertikální integrace", "konkurenční výhoda", "strategický záměr", "základní kompetence"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Z pohledu managementu plánování času, který manažer bude pravděpodobně nejlépe ovládat svůj čas? Ten kdo ________.",
+        options: ["se pokouší nikdy neříct „ne“ na požadavky ostatních", "nejprve pracuje na nejdůležitějších věcech", "okamžitě reaguje na telefonáty a e-maily", "má „dveře do kanceláře vždy otevřené“"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Na základě diskuse o genderu a vedení se ukázalo, že někteří vnímají, že ženy mají tendenci využívat _______, což je styl, který se zdá být v souladu s vývojem na novém pracovišti.",
+        options: ["interaktivní vedení", "poziční moc", "velení a kontrolu"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Která fráze je nejvíce konzistentní s náborářem, který zájemci o zaměstnání předkládá realistický náhled na danou pozici?",
+        options: ["„v této práci nejsou žádné nevýhody“", "„žádná organizace není tak dobrá jako tato“", "„tady neexistují žádná negativa“", "„dovolte mi, abych vám řekl, co se vám na práci nemusí líbit“"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Je-li manažer požádán, aby odůvodnil nový návrh rozpočtu vytvořený na základě předpokládaných činností a nikoliv jako úprava rozpočtu z minulého roku, jedná se o příklad __________.",
+        options: ["sestavování rozpočtu s nulovým základem", "strategické plánování", "provozní plánování", "kontingenční plánování"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Do zásad brainstormingu nepatří __________.",
+        options: ["generování nápadů", "pochvala dobrých nápadů", "zapisování nápadů", "rozvíjení nápadů"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Manažer, který chápe vliv proxemiky v komunikaci, s největší pravděpodobností _________.",
+        options: ["se vyvaruje odesílání smíšených zpráv", "uspořádá pracovní prostory pro podporu interakce", "bude vybíravý/opatrný při volbě slov v psané zprávě", "bude v přímé komunikaci využívat široké palety gest"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Problém je nesoulad mezi ________ situací a požadovanou situací.",
+        options: ["neočekávanou", "rizikovou", "momentální", "nejistou"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "Pokud je vedoucí obchodního oddělení svým nadřízeným určen jako odpovědná osoba za výkonnost oddělení, na kom je tento vedoucí oddělení závislý, aby byl tento výkon splnitelný?",
+        options: ["správní rada", "vedení firmy", "zákazníci", "zaměstnanci obchodního oddělení"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Pokud návštěvník cizí kultury dělá gesta běžně nepoužívaná doma i poté, co se dozví, že jsou pro místní obyvatele urážlivé, lze jej označit jako ________.",
+        options: ["pasivního posluchače", "etnocentrika", "spíše efektivní než efektivní osobu", "aktivního posluchače"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Inovační proces není v organizaci opravdu úspěšný, dokud není nová myšlenka _______.",
+        options: ["testována jako prototyp", "prokázána jako finančně proveditelná", "zavedena do praxe", "objevena nebo vynalezena"],
+        correct: [2]
+    },
+    {
+        type: "single",
+        question: "________ je forma chyby přiřazení, která zahrnuje obviňování prostředí z problémů, které jsme sami způsobili.",
+        options: ["zkreslení sloužící sobě", "základní atribuční chyba", "projektování", "sebemonitorování"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "635 neobsahuje ________.",
+        options: ["5 minut", "6 minut", "6 lidí", "3 nápady"],
+        correct: [1]
+    },
+    {
+        type: "single",
+        question: "Když vedoucí týmu vysvětlí týmu požadované pracovní cíle a lhůty, plní řídící funkci ______.",
+        options: ["plánování", "delegování", "kontroly", "dozoru"],
+        correct: [0]
+    },
+    {
+        type: "single",
+        question: "Nová vedoucí týmu, která navrhuje pracovní místa převážně pro osoby ve svém pracovním týmu „protože bych raději pracovala novým způsobem než starým“, se dopouští percepční chyby známé jako ________.",
+        options: ["haló efekt", "stereotypizace", "řízení vytváření dojmů", "projektování"],
+        correct: [3]
+    },
+    {
+        type: "single",
+        question: "Pokud vedoucí týmu musí vyhodnotit 10 % členů týmu jako „nejlepších“, 80 % jako „dobrých“ a 10 % jako „nepřijatelných“, je to příklad _______ k hodnocení výkonnosti.",
+        options: ["názorného přístupu", "přístupu kritického průměrování", "přístupu ratingové stupnice zakotvené v chování", "přístupu nucené distribuce"],
+        correct: [3]
+    }
+]
+};
+</script>
+<!-- ════════════════════════════════════════════ -->
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="goHome()">
+    <div class="nav-pip"></div>
+    QuizMaster
+  </div>
+  <div class="nav-right" id="nav-right">
+    <button class="nav-btn" id="nb-home"  onclick="goHome()"   style="display:none">⌂ Home</button>
+    <button class="nav-btn danger" id="nb-exit" onclick="askExit('home')" style="display:none">✕ Exit Quiz</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="page-wrap">
+    <div class="eyebrow">VŠE Praha</div>
+    <h1 class="hero"><em>33F110</em><br>Management</h1>
+
+
+    <div class="home-stats">
+      <div class="stat-box"><div class="stat-num" id="hs-total">0</div><div class="stat-lbl">Questions</div></div>
+      <div class="stat-box"><div class="stat-num" id="hs-best">—</div><div class="stat-lbl">Best Score</div></div>
+    </div>
+
+    <div class="action-grid">
+      <div class="action-card gold" onclick="openStartPanel()">
+        <div class="action-arr">↗</div>
+        <div class="action-icon">▶</div>
+        <div class="action-title">Start Quiz</div>
+        <div class="action-desc">Test yourself with instant answer feedback after each question</div>
+      </div>
+      <div class="action-card teal" onclick="goStudy()">
+        <div class="action-arr">↗</div>
+        <div class="action-icon">📖</div>
+        <div class="action-title">Study Sheet</div>
+        <div class="action-desc">Browse all questions with correct answers before taking the quiz</div>
+      </div>
+    </div>
+
+    <!-- Start panel -->
+    <div id="start-panel" class="card" style="display:none">
+      <div class="card-top-line"></div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:16px;">Choose question order</div>
+      <div class="order-picker">
+        <div class="order-opt selected" id="ord-rand" onclick="setOrder('random')">
+          <div class="order-radio"></div>
+          <div><div class="order-title">🔀 Random</div><div class="order-sub">Questions shuffled every time you play</div></div>
+        </div>
+        <div class="order-opt" id="ord-seq" onclick="setOrder('sequential')">
+          <div class="order-radio"></div>
+          <div><div class="order-title">1→ Sequential</div><div class="order-sub">Questions in their original order</div></div>
+        </div>
+      </div>
+      <!-- Shuffle answers toggle -->
+      <div class="shuffle-row">
+        <div class="shuffle-opt" id="shuffle-opt" onclick="toggleShuffle()">
+          <div class="shuffle-checkbox" id="shuffle-checkbox"></div>
+          <div>
+            <div class="order-title">🔀 Shuffle answer options</div>
+            <div class="order-sub">Randomize the order of answer choices for each question</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question count picker -->
+      <div class="qcount-wrap" id="qcount-wrap">
+        <div class="qcount-label">Number of questions <span id="qcount-max-label"></span></div>
+        <div class="qcount-row">
+          <input
+            class="qcount-input" id="qcount-input"
+            type="number" min="1" placeholder="All"
+            oninput="validateQcount()"
+          />
+          <div class="qcount-hint">Leave blank to use <b>all questions</b>.<br>Enter a number to limit the session.</div>
+        </div>
+      </div>
+
+      <!-- Range picker (sequential only) -->
+      <div class="range-wrap" id="range-wrap">
+        <div class="range-label">📋 Question range <span style="color:var(--accent);font-family:'DM Mono',monospace" id="range-max-label"></span></div>
+        <div class="range-row">
+          <div class="range-field">
+            <label>From</label>
+            <input class="range-input" id="range-from" type="number" min="1" placeholder="1" oninput="validateRange()"/>
+          </div>
+          <span class="range-sep">—</span>
+          <div class="range-field">
+            <label>To</label>
+            <input class="range-input" id="range-to" type="number" min="1" placeholder="end" oninput="validateRange()"/>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">Leave blank to start from Q1 / end at last question.</div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" onclick="closeStartPanel()">Cancel</button>
+        <button class="btn btn-accent" style="flex:1" onclick="launchQuiz()">Begin Quiz →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="screen">
+  <div class="page-wrap">
+    <div class="quiz-topbar">
+      <div class="q-counter">Question <b id="q-num">1</b> of <b id="q-total">1</b></div>
+      <div id="q-badge" class="q-badge badge-s">Single answer</div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-row"><span>Progress</span><span id="prog-pct">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-top-line"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="multi-hint" id="multi-hint">
+        <span style="font-size:14px">☑</span> Select all correct answers
+      </div>
+      <div class="opts-list" id="opts-list"></div>
+      <div class="feedback"  id="feedback"></div>
+      <div class="quiz-actions">
+        <button class="btn btn-ghost"  id="btn-check" onclick="checkAnswer()">Check Answer</button>
+        <button class="btn btn-accent" id="btn-next"  onclick="nextQ()" style="display:none">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results" class="screen">
+  <div class="page-wrap">
+    <div class="card">
+      <div class="card-top-line"></div>
+      <div class="result-header">
+        <div class="ring-wrap">
+          <svg class="ring-svg" width="130" height="130" viewBox="0 0 130 130">
+            <circle class="ring-bg"   cx="65" cy="65" r="54"/>
+            <circle class="ring-fill" id="ring-fill" cx="65" cy="65" r="54"/>
+          </svg>
+          <div class="ring-pct" id="ring-pct">0%</div>
+        </div>
+        <div class="res-title" id="res-title">Quiz Complete!</div>
+        <div class="res-sub"   id="res-sub"></div>
+      </div>
+      <div class="res-stats">
+        <div class="res-chip c-ok"> <div class="res-chip-val" id="rc-ok">0</div><div class="res-chip-lbl">Correct</div></div>
+        <div class="res-chip c-bad"><div class="res-chip-val" id="rc-bad">0</div><div class="res-chip-lbl">Wrong</div></div>
+        <div class="res-chip c-teal"><div class="res-chip-val" id="rc-pct">0%</div><div class="res-chip-lbl">Score</div></div>
+      </div>
+      <div class="res-actions">
+        <button class="btn btn-ghost"  onclick="goReview()">📋 Review Answers</button>
+        <button class="btn btn-ghost"  onclick="goHome()">⌂ Home</button>
+        <button class="btn btn-accent" onclick="retake()">↺ Retake</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW -->
+<div id="screen-review" class="screen">
+  <div class="page-wrap">
+    <div class="sec-header">
+      <div class="sec-title">Answer Review</div>
+      <button class="btn btn-ghost" onclick="showScreen('screen-results')">← Results</button>
+    </div>
+    <div class="card"><div id="review-content"></div></div>
+  </div>
+</div>
+
+<!-- STUDY SHEET -->
+<div id="screen-study" class="screen">
+  <div class="page-wrap">
+    <div class="sec-header">
+      <div class="sec-title">Study Sheet</div>
+    </div>
+    <p style="color:var(--muted2);font-size:14px;margin-bottom:20px;line-height:1.6">All questions with correct answers highlighted. Study before taking the quiz.</p>
+    <div class="card"><div id="study-content"></div></div>
+  </div>
+</div>
+
+<!-- EXIT MODAL -->
+<div class="modal-overlay" id="exit-modal">
+  <div class="modal-box">
+    <div class="modal-icon">⚠️</div>
+    <div class="modal-title">Exit the quiz?</div>
+    <div class="modal-sub">Your current progress will be lost. You'll return to the home screen.</div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Keep going</button>
+      <button class="btn btn-red"   onclick="confirmExit()">Exit quiz</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+// ── STATE ──────────────────────────────────────────────
+let questions  = [];
+let currentIdx = 0;
+let scores     = [];
+let selected   = [];
+let answered   = false;
+let quizOrder  = 'random';
+let exitTarget = 'home';
+let bestScore  = null;
+let shuffleAnswers = false;
+
+const LABELS = 'ABCDEFGHIJ';
+
+// ── INIT ───────────────────────────────────────────────
+window.onload = () => {
+  document.getElementById('hs-total').textContent = QUIZ_DATA.questions.length;
+  buildStudySheet();
+};
+
+// ── SCREENS ────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const inQuiz = id === 'screen-quiz';
+  document.getElementById('nb-home').style.display  = (id === 'screen-home' || id === 'screen-quiz') ? 'none' : 'flex';
+  document.getElementById('nb-exit').style.display  = inQuiz ? 'flex' : 'none';
+}
+
+function goHome() {
+  closeModal();
+  closeStartPanel();
+  showScreen('screen-home');
+}
+
+function goStudy() {
+  if (document.getElementById('screen-quiz').classList.contains('active')) {
+    exitTarget = 'study';
+    document.getElementById('exit-modal').classList.add('open');
+  } else {
+    showScreen('screen-study');
+  }
+}
+
+function goReview() { buildReview(); showScreen('screen-review'); }
+
+// ── START PANEL ────────────────────────────────────────
+function openStartPanel() {
+  const p = document.getElementById('start-panel');
+  p.style.display = 'block';
+  // Update max label
+  const total = QUIZ_DATA.questions.length;
+  document.getElementById('qcount-max-label').textContent = '(max ' + total + ')';
+  document.getElementById('range-max-label').textContent  = '(1 – ' + total + ')';
+  document.getElementById('qcount-input').max = total;
+  document.getElementById('qcount-input').value = '';
+  document.getElementById('qcount-input').classList.remove('err');
+  document.getElementById('range-from').max = total;
+  document.getElementById('range-to').max   = total;
+  document.getElementById('range-from').value = '';
+  document.getElementById('range-to').value   = '';
+  document.getElementById('range-from').classList.remove('err');
+  document.getElementById('range-to').classList.remove('err');
+  setTimeout(() => p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+}
+function closeStartPanel() { document.getElementById('start-panel').style.display = 'none'; }
+
+function validateQcount() {
+  const inp = document.getElementById('qcount-input');
+  const val = parseInt(inp.value);
+  const max = QUIZ_DATA.questions.length;
+  if (inp.value === '' || (val >= 1 && val <= max)) {
+    inp.classList.remove('err');
+  } else {
+    inp.classList.add('err');
+  }
+}
+
+function validateRange() {
+  const max  = QUIZ_DATA.questions.length;
+  const inpF = document.getElementById('range-from');
+  const inpT = document.getElementById('range-to');
+  const from = parseInt(inpF.value);
+  const to   = parseInt(inpT.value);
+  inpF.classList.toggle('err', inpF.value !== '' && (isNaN(from) || from < 1 || from > max));
+  inpT.classList.toggle('err', inpT.value !== '' && (isNaN(to)   || to   < 1 || to   > max));
+}
+
+function setOrder(order) {
+  quizOrder = order;
+  document.getElementById('ord-rand').classList.toggle('selected', order === 'random');
+  document.getElementById('ord-seq').classList.toggle('selected',  order === 'sequential');
+  // Show range picker only for sequential, hide qcount for sequential
+  const rw = document.getElementById('range-wrap');
+  const qw = document.getElementById('qcount-wrap');
+  if (order === 'sequential') {
+    rw.classList.add('visible');
+    qw.style.display = 'none';
+  } else {
+    rw.classList.remove('visible');
+    qw.style.display = '';
+  }
+}
+
+function toggleShuffle() {
+  shuffleAnswers = !shuffleAnswers;
+  document.getElementById('shuffle-opt').classList.toggle('checked', shuffleAnswers);
+}
+
+function launchQuiz() {
+  const inp   = document.getElementById('qcount-input');
+  const max   = QUIZ_DATA.questions.length;
+  let   count = parseInt(inp.value);
+  const src   = QUIZ_DATA.questions;
+
+  if (quizOrder === 'sequential') {
+    // Use range inputs
+    const inpF = document.getElementById('range-from');
+    const inpT = document.getElementById('range-to');
+    let from = parseInt(inpF.value);
+    let to   = parseInt(inpT.value);
+    if (isNaN(from) || inpF.value === '') from = 1;
+    if (isNaN(to)   || inpT.value === '') to   = max;
+    // Validate
+    if (from < 1 || from > max) { inpF.classList.add('err'); inpF.focus(); return; }
+    if (to   < 1 || to   > max) { inpT.classList.add('err'); inpT.focus(); return; }
+    if (from > to) { inpF.classList.add('err'); inpT.classList.add('err'); inpF.focus(); return; }
+    closeStartPanel();
+    questions  = src.slice(from - 1, to);
+    currentIdx = 0; scores = [];
+    showScreen('screen-quiz');
+    renderQ();
+    return;
+  }
+
+  if (inp.value === '' || isNaN(count)) {
+    count = max;
+  } else if (count < 1 || count > max) {
+    inp.classList.add('err');
+    inp.focus();
+    return;
+  }
+
+  closeStartPanel();
+  let pool  = shuffle([...src]);
+  questions  = pool.slice(0, count);
+  currentIdx = 0; scores = [];
+  showScreen('screen-quiz');
+  renderQ();
+}
+
+function retake() { launchQuiz(); }
+
+// ── EXIT MODAL ─────────────────────────────────────────
+function askExit(target) { exitTarget = target || 'home'; document.getElementById('exit-modal').classList.add('open'); }
+function closeModal() { document.getElementById('exit-modal').classList.remove('open'); }
+function confirmExit() {
+  closeModal();
+  if (exitTarget === 'study') showScreen('screen-study');
+  else goHome();
+}
+
+// ── SHUFFLE ────────────────────────────────────────────
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ── RENDER QUESTION ────────────────────────────────────
+function renderQ() {
+  const q = questions[currentIdx];
+  answered = false; selected = [];
+
+  document.getElementById('q-num').textContent   = currentIdx + 1;
+  document.getElementById('q-total').textContent = questions.length;
+  const pct = Math.round((currentIdx / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent  = pct + '%';
+
+  const badge = document.getElementById('q-badge');
+  if (q.type === 'single') { badge.textContent = 'Single answer';    badge.className = 'q-badge badge-s'; }
+  else                      { badge.textContent = 'Multiple answers'; badge.className = 'q-badge badge-m'; }
+
+  document.getElementById('multi-hint').style.display = q.type === 'multi' ? 'flex' : 'none';
+  document.getElementById('q-text').textContent = q.question;
+
+  const optIdxs = shuffleAnswers
+    ? shuffle(q.options.map((_, i) => i))
+    : q.options.map((_, i) => i);
+
+  const list = document.getElementById('opts-list');
+  list.innerHTML = '';
+  optIdxs.forEach((origIdx, pos) => {
+    const div = document.createElement('div');
+    div.className = 'opt';
+    div.dataset.orig = origIdx;
+    div.dataset.type = q.type;
+    div.innerHTML = `<div class="opt-marker">${LABELS[pos]}</div><div class="opt-label">${q.options[origIdx]}</div>`;
+    div.addEventListener('click', () => pickOpt(div, origIdx, q.type));
+    list.appendChild(div);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.style.display = 'none'; fb.textContent = '';
+  document.getElementById('btn-check').style.display = 'inline-flex';
+  document.getElementById('btn-next').style.display  = 'none';
+}
+
+// ── PICK ───────────────────────────────────────────────
+function pickOpt(div, origIdx, type) {
+  if (answered) return;
+  if (type === 'single') {
+    document.querySelectorAll('#opts-list .opt').forEach(o => o.classList.remove('selected'));
+    selected = [origIdx];
+    div.classList.add('selected');
+  } else {
+    const i = selected.indexOf(origIdx);
+    if (i === -1) { selected.push(origIdx); div.classList.add('selected'); }
+    else          { selected.splice(i, 1);  div.classList.remove('selected'); }
+  }
+}
+
+// ── CHECK ──────────────────────────────────────────────
+function checkAnswer() {
+  if (answered) return;
+  if (selected.length === 0) { shakeCard(); return; }
+  answered = true;
+
+  const q = questions[currentIdx];
+  let result;
+  if (q.type === 'single') {
+    result = selected[0] === q.correct[0] ? 'correct' : 'wrong';
+  } else {
+    const cSet = new Set(q.correct), sSet = new Set(selected);
+    const allIn    = q.correct.every(c => sSet.has(c));
+    const noExtra  = selected.every(s => cSet.has(s));
+    result = (allIn && noExtra) ? 'correct' : (q.correct.some(c => sSet.has(c)) ? 'partial' : 'wrong');
+  }
+  scores.push(result);
+
+  document.querySelectorAll('#opts-list .opt').forEach(opt => {
+    const oi = parseInt(opt.dataset.orig);
+    const isCor = q.correct.includes(oi), isSel = selected.includes(oi);
+    opt.classList.add('disabled');
+    if      (isCor && isSel)   opt.classList.add('correct');
+    else if (!isCor && isSel)  opt.classList.add('wrong');
+    else if (isCor && !isSel)  opt.classList.add('missed');
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'block';
+  if (result === 'correct') {
+    fb.className = 'feedback fb-ok';
+    fb.textContent = '✓ Correct! Well done.';
+  } else if (result === 'partial') {
+    fb.className = 'feedback fb-partial';
+    fb.textContent = '◐ Partially correct — some answers are missing or you selected incorrect ones.';
+  } else {
+    fb.className = 'feedback fb-wrong';
+    fb.textContent = '✗ Incorrect. Correct answers are highlighted in green.';
+  }
+
+  document.getElementById('btn-check').style.display = 'none';
+  document.getElementById('btn-next').style.display  = 'inline-flex';
+  document.getElementById('btn-next').textContent = (currentIdx === questions.length - 1) ? 'Finish Quiz ✓' : 'Next →';
+}
+
+function shakeCard() {
+  const c = document.querySelector('#screen-quiz .card');
+  c.style.animation = 'none'; c.offsetHeight;
+  c.style.animation = 'shake 0.35s ease';
+  setTimeout(() => c.style.animation = '', 400);
+}
+
+// ── NEXT ───────────────────────────────────────────────
+function nextQ() {
+  currentIdx++;
+  if (currentIdx >= questions.length) { showResults(); return; }
+  showScreen('screen-quiz');
+  renderQ();
+}
+
+// ── RESULTS ────────────────────────────────────────────
+function showResults() {
+  const total   = scores.length;
+  const correct = scores.filter(s => s === 'correct').length;
+  const wrong   = total - correct;
+  const pct     = Math.round((correct / total) * 100);
+
+  if (bestScore === null || pct > bestScore) {
+    bestScore = pct;
+    document.getElementById('hs-best').textContent = pct + '%';
+  }
+
+  document.getElementById('rc-ok').textContent  = correct;
+  document.getElementById('rc-bad').textContent = wrong;
+  document.getElementById('rc-pct').textContent = pct + '%';
+  document.getElementById('ring-pct').textContent = pct + '%';
+
+  const circ = 339.3;
+  const fill = document.getElementById('ring-fill');
+  fill.style.strokeDashoffset = circ;
+  setTimeout(() => { fill.style.strokeDashoffset = circ - (circ * pct / 100); }, 120);
+
+  let title, sub;
+  if (pct === 100)    { title = '🏆 Perfect score!';   sub = `All ${total} questions answered correctly!`; }
+  else if (pct >= 80) { title = '🎉 Excellent!';        sub = `${correct} of ${total} correct — great work!`; }
+  else if (pct >= 60) { title = '👍 Good effort';       sub = `${correct} of ${total} correct. Keep practising!`; }
+  else                { title = '📚 Keep studying';     sub = `${correct} of ${total} correct. Review the study sheet and try again.`; }
+
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent   = sub;
+  document.getElementById('prog-fill').style.width = '100%';
+  showScreen('screen-results');
+}
+
+// ── REVIEW ─────────────────────────────────────────────
+function buildReview() {
+  const container = document.getElementById('review-content');
+  container.innerHTML = '';
+  questions.forEach((q, qi) => {
+    const r      = scores[qi];
+    const sLabel = r === 'correct' ? '✓ Correct' : r === 'partial' ? '◐ Partial' : '✗ Incorrect';
+    const sCls   = r === 'correct' ? 'rs-ok' : r === 'partial' ? 'rs-partial' : 'rs-bad';
+    const opts   = q.options.map((o, i) => {
+      const isCor = q.correct.includes(i);
+      return `<div class="review-opt ${isCor ? 'ro-ok' : ''}"><div class="ro-dot"></div>${o}${isCor ? ' ✓' : ''}</div>`;
+    }).join('');
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `<div class="review-status ${sCls}">${sLabel}</div>
+      <div class="review-q">${q.question}</div>${opts}
+      ${qi < questions.length - 1 ? '<div class="divider"></div>' : ''}`;
+    container.appendChild(div);
+  });
+}
+
+// ── STUDY SHEET ────────────────────────────────────────
+function buildStudySheet() {
+  const container = document.getElementById('study-content');
+  container.innerHTML = '';
+  QUIZ_DATA.questions.forEach((q, qi) => {
+    const typeCls   = q.type === 'single' ? 'st-s' : 'st-m';
+    const typeLabel = q.type === 'single' ? 'Single answer' : 'Multiple answers';
+    const opts = q.options.map((o, i) => {
+      const isCor = q.correct.includes(i);
+      return `<div class="sheet-opt ${isCor ? 's-correct' : ''}">
+        <div class="s-marker">${LABELS[i]}</div><div>${o}${isCor ? ' ✓' : ''}</div>
+      </div>`;
+    }).join('');
+    const div = document.createElement('div');
+    div.className = 'sheet-item';
+    div.innerHTML = `<div class="sheet-num">Q${qi + 1}</div>
+      <div class="sheet-type ${typeCls}">${typeLabel}</div>
+      <div class="sheet-q">${q.question}</div>${opts}
+      ${qi < QUIZ_DATA.questions.length - 1 ? '<div class="divider"></div>' : ''}`;
+    container.appendChild(div);
+  });
+}
+
+// ── SHAKE KEYFRAME ─────────────────────────────────────
+const sty = document.createElement('style');
+sty.textContent = `@keyframes shake {
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)}
+  40%{transform:translateX(5px)}   60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+}`;
+document.head.appendChild(sty);
+</script>
+</body>
+</html>
